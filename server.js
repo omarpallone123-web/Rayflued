@@ -131,8 +131,16 @@ app.delete('/api/delete', admin(async (req, res) => {
 /* ---------- loader (what Roblox's game:HttpGet calls) ---------- */
 // HttpGet cannot send a login, so this works like a private link: only an exact,
 // unguessable 32-char ID returns anything, and nothing can be listed anonymously.
+// A normal browser tab sends these headers; Roblox/executors do not.
+const isBrowser = (req) =>
+  req.headers['sec-fetch-dest'] === 'document' ||
+  req.headers['sec-fetch-mode'] === 'navigate' ||
+  String(req.headers.accept || '').includes('text/html');
+
 app.get('/s/:id', async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Vary', 'Accept, Sec-Fetch-Mode, Sec-Fetch-Dest');
+  if (isBrowser(req)) return res.redirect(302, '/');
   res.type('text/plain; charset=utf-8');
   const id = String(req.params.id || '');
   if (!ID_RE.test(id)) return res.status(404).send('-- not found');
